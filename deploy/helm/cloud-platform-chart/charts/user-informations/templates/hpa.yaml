@@ -2,14 +2,14 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "dashboard-chart.fullname" . }}
+  name: {{ include "user-informations.fullname" . }}
   labels:
-    {{- include "dashboard-chart.labels" . | nindent 4 }}
+    {{- include "user-informations.labels" . | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "dashboard-chart.fullname" . }}
+    name: {{ include "user-informations.fullname" . }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
   metrics:
