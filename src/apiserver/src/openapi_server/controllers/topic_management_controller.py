@@ -5,6 +5,9 @@ import sqlalchemy as db
 from openapi_server import util
 from ksqldb import KSQLdbClient as KSQLAPI
 from openapi_server.controllers.dataflow_catalogue_controller import get_data_flows, increase_interested_parties_counter, decrease_interested_parties_counter
+from openapi_server.input_validation import (
+    is_valid_quadkey_prefix, sanitize_ksql_identifier, escape_ksql_literal,
+)
 
 
 db_host = os.environ["DB_HOST"]
@@ -76,9 +79,11 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
         for mec_id in mec_ids:
             mec_ids_string += "_" + str(mec_id)
 
-    x_user_id = connexion.request.headers['X-Userinfo']
+    x_user_id = sanitize_ksql_identifier(connexion.request.headers['X-Userinfo'])
     if data_type != 'event': # UPLOAD DATAFLOW
 
+        data_type = sanitize_ksql_identifier(data_type)
+        instance_type = sanitize_ksql_identifier(instance_type)
         stream_name = (data_type + "-" + instance_type).upper()
         topic_name = data_type + "-" + instance_type
 
@@ -101,59 +106,61 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
             dest_stream = x_user_id.upper() + '_' + str(len(topics_by_user())+1000+inc) + '_' + data_type.upper() + '_' + instance_type.upper() + mec_ids_string
             #dest_stream = x_user_id.upper() + '_' + data_type.upper() + '_' + str(len(topics_by_user())+1000+inc)
 
-        # Query the stream previously created filtering the third party selected values
+        # Query the stream previously created filtering the third party selected values.
+        # Identifiers are validated and literals escaped to prevent ksql injection.
         query = 'CREATE STREAM "' + dest_stream + '" AS SELECT * FROM "' + stream_name + '" '
 
         first = True
         if data_sub_type:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['dataSubType']='" + data_sub_type + " "
+            query += "`PROPERTIES`['dataSubType']='" + escape_ksql_literal(data_sub_type) + "' "
             first = False
         if data_format:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['dataFormat']='" + data_format + " "
+            query += "`PROPERTIES`['dataFormat']='" + escape_ksql_literal(data_format) + "' "
             first = False
         if country:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['locationCountry']='" + country + " "
+            query += "`PROPERTIES`['locationCountry']='" + escape_ksql_literal(country) + "' "
             first = False
         if quadkey:
+            if not is_valid_quadkey_prefix(quadkey):
+                return "Invalid quadkey.", 400
             query += 'WHERE ' if first else 'AND '
             query += "`PROPERTIES`['locationQuadkey'] LIKE '" + quadkey + "%' "
             first = False
         if source_id:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['sourceId']='" + str(source_id) + "' "
+            query += "`PROPERTIES`['sourceId']='" + escape_ksql_literal(str(source_id)) + "' "
             first = False
         if source_type:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['sourceType']='" + source_type + "' "
+            query += "`PROPERTIES`['sourceType']='" + escape_ksql_literal(source_type) + "' "
             first = False
         if license_type:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['licenseType']='" + str(license_type) + "' "
+            query += "`PROPERTIES`['licenseType']='" + escape_ksql_literal(str(license_type)) + "' "
             first = False
         if license_geo_limit:
             query += 'WHERE ' if first else 'AND '
-            query += "`PROPERTIES`['licenseGeolimit']='" + license_geo_limit + "' "
+            query += "`PROPERTIES`['licenseGeolimit']='" + escape_ksql_literal(license_geo_limit) + "' "
             first = False
         if extra_parameters:
             for key, value in extra_parameters.items():
                 pieces = key.split(",")
                 if len(pieces) == 1:
                     query += 'WHERE ' if first else 'AND '
-                    query += "`PROPERTIES`['"+key+"']='" + value + "' "
+                    query += "`PROPERTIES`['" + escape_ksql_literal(key) + "']='" + escape_ksql_literal(str(value)) + "' "
                     first = False
                 else:
                     if pieces[1] == "max":
-                        pieces[1] = '<='
-                    else: 
-                        if pieces[1] == 'min':
-                            pieces[1] = '>='
-                        else:
-                            pieces[1] = '='
+                        operator = '<='
+                    elif pieces[1] == 'min':
+                        operator = '>='
+                    else:
+                        operator = '='
                     query += 'WHERE ' if first else 'AND '
-                    query += "`PROPERTIES`['"+pieces[0]+"']"+pieces[1]+"'" + value + "' "
+                    query += "`PROPERTIES`['" + escape_ksql_literal(pieces[0]) + "']" + operator + "'" + escape_ksql_literal(str(value)) + "' "
                     first = False
 
         try:
@@ -236,6 +243,9 @@ def delete_topic(topic_name):  # noqa: E501
     :rtype: None
     """
     connection_local = engine.connect()
+
+    # Validate before interpolating into DROP statements (ksql injection).
+    topic_name = sanitize_ksql_identifier(topic_name)
 
     if not topic_exists(topic_name):
         return {
@@ -395,13 +405,17 @@ def queryIdByTopicName(topic_name):
 
 # AVRO schema for topic need to created before running this function
 def create_stream_from_topic(stream_name, topic_name):
-    create_stream = 'CREATE STREAM "' + stream_name + " WITH (kafka_topic='" + topic_name + "', partitions=1, value_format='AVRO');" # partitions property added so that the topic is automatically created
+    stream_name = sanitize_ksql_identifier(stream_name)
+    topic_name = sanitize_ksql_identifier(topic_name)
+    create_stream = 'CREATE STREAM "' + stream_name + '" WITH (kafka_topic=\'' + topic_name + '\', partitions=1, value_format=\'AVRO\');' # partitions property added so that the topic is automatically created
     client.ksql(create_stream)
 
 
 # Uses an existing AVRO schema, specified with the ID
 def create_stream_from_topic2(stream_name, topic_name):
-    create_stream = 'CREATE STREAM "' + stream_name + " WITH (kafka_topic='" + topic_name + "', partitions=1, value_format='AVRO', value_schema_id=1);" # value_schema_id to bypass schema not found error
+    stream_name = sanitize_ksql_identifier(stream_name)
+    topic_name = sanitize_ksql_identifier(topic_name)
+    create_stream = 'CREATE STREAM "' + stream_name + '" WITH (kafka_topic=\'' + topic_name + '\', partitions=1, value_format=\'AVRO\', value_schema_id=1);' # value_schema_id to bypass schema not found error
     client.ksql(create_stream)
 
 def stream_exists(stream_name):
@@ -435,8 +449,11 @@ def connector_exists(connector_name):
     return False
 
 def create_datatype_connector(data_type, instance_type, mec_id):
+    data_type = sanitize_ksql_identifier(data_type)
+    instance_type = sanitize_ksql_identifier(instance_type)
+    mec_id = sanitize_ksql_identifier(str(mec_id))
     activemq_username = os.environ['AMQP_USER']
-    activemq_password = os.environ['AMQP_PORT']
+    activemq_password = os.environ['AMQP_PASSWORD']
     activemq_host, activemq_port = get_messagebroker_info(mec_id) # type: ignore
     activemq_url = f'tcp://{activemq_host}:{activemq_port}'
 
@@ -459,22 +476,26 @@ def create_datatype_connector(data_type, instance_type, mec_id):
         "'connect.progress.enabled'= 'true',\n" \
         "'connect.jms.initial.context.factory'= 'org.apache.activemq.jndi.ActiveMQInitialContextFactory',\n" \
         "'connect.jms.connection.factory'= 'ConnectionFactory',\n" \
-        "'connect.jms.url'= '" + activemq_url + "',\n" \
-        "'connect.jms.username'= '" + activemq_username + "', \n" \
-        "'connect.jms.password'= '" + activemq_password + "',\n" \
+        "'connect.jms.url'= '" + escape_ksql_literal(activemq_url) + "',\n" \
+        "'connect.jms.username'= '" + escape_ksql_literal(activemq_username) + "', \n" \
+        "'connect.jms.password'= '" + escape_ksql_literal(activemq_password) + "',\n" \
         + query + ");"
 
     client.ksql(create_connector)
 
 
 def get_mec_ids(quadkey):
-    r = requests.get(discovery_url + "/mec/tile/" + quadkey)
+    if not is_valid_quadkey_prefix(quadkey):
+        raise ValueError("Invalid quadkey")
+    r = requests.get(discovery_url + "/mec/tile/" + quadkey, timeout=10)
+    r.raise_for_status()
     json_response = r.json()
     mec_ids = [mec['id'] for mec in json_response]
     return mec_ids
 
 def get_messagebroker_info(mec_id):
-    r = requests.get(discovery_url + "/mec/" + mec_id + "/nbservices")
+    r = requests.get(discovery_url + "/mec/" + str(mec_id) + "/nbservices", timeout=10)
+    r.raise_for_status()
     json_response = r.json()
 
     for service in json_response:
@@ -483,3 +504,5 @@ def get_messagebroker_info(mec_id):
             messagebroker_port = str(service['port'])
 
             return messagebroker_host, messagebroker_port
+
+    raise RuntimeError("No message-broker service registered for MEC %s" % mec_id)

@@ -47,6 +47,7 @@ def delete_mec_from_db(mec_id):
     print("NOT VALID mec_id "+mec_id)
     return jsonify({'message':"not valid mec_id"}), 400
 
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -60,26 +61,24 @@ def delete_mec_from_db(mec_id):
   else:
       
       cursor = cnx.cursor()
-      statement = "DELETE FROM "+config['database']+".`MEC-tile` WHERE mec_id="+mec_id
-      
-      cursor.execute(statement)
+      statement = "DELETE FROM "+config['database']+".`MEC-tile` WHERE mec_id=%s"
+      cursor.execute(statement, (mec_id,))
       cnx.commit()
 
-      statement = "DELETE FROM "+config['database']+".`nb_services` WHERE mec_id="+mec_id
-      
-      cursor.execute(statement)
+      statement = "DELETE FROM "+config['database']+".`nb_services` WHERE mec_id=%s"
+      cursor.execute(statement, (mec_id,))
       cnx.commit()      
-      
-      statement = "DELETE FROM "+config['database']+".MECservers WHERE id="+mec_id
-      
-      cursor.execute(statement)
+
+      statement = "DELETE FROM "+config['database']+".MECservers WHERE id=%s"
+      cursor.execute(statement, (mec_id,))
       cnx.commit()
 
       cursor.close()
 
       return True
   finally:
-      cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def check_contains_only(test_str, only_chars):
@@ -98,11 +97,11 @@ def check_contains_only(test_str, only_chars):
 
 def check_is_a_tile(tile):
   '''
-  Check if a tile have some characteristics
+  Check if a tile has the expected characteristics (digit-only quadkey,
+  zoom levels 6..18). Returns True/False; never None.
   '''
-  print ("CHECK TILE len " + str(len(tile)) + " ", flush=True)
-  if(len(tile) < 6 or len(tile) > 16 ):
-    return False
+  from openapi_server.input_validation import is_valid_tile
+  return is_valid_tile(tile)
 
 def get_geovalidity_by_mecid(id):
   '''
@@ -110,6 +109,7 @@ def get_geovalidity_by_mecid(id):
   '''
   if (type(id) != int):
     return None
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -125,11 +125,11 @@ def get_geovalidity_by_mecid(id):
 
       statement = "SELECT mec.id, mec.name, mt.tile as mec_tile " \
         "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id " \
-        "where mec.id = " + str(id)
+        "where mec.id = %s"
       
       query = (statement)
       
-      cursor.execute(query)#, (hire_start, hire_end)
+      cursor.execute(query, (id,))
       reslist = []
       for (id, name, mec_tile) in cursor:
           reslist.append(GeolocationTile(len(mec_tile), mec_tile))
@@ -145,6 +145,7 @@ def get_mecinstance_by_id(id):
   '''
   This method return a MECInstance by id
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -160,10 +161,10 @@ def get_mecinstance_by_id(id):
       cursor = cnx.cursor()
 
       id = str(id)
-      statement = ("SELECT * FROM "+config['database']+".MECservers where id=%s" % id)
+      statement = ("SELECT * FROM "+config['database']+".MECservers where id=%s")
       query = (statement)
       
-      cursor.execute(query)#, (hire_start, hire_end)
+      cursor.execute(query, (id,))
       MEClist = []
       for (id, name, lat, lng, organization, resources, sb_services, props) in cursor:
           meci = MECInstance(id, name, lat, lng,  organization, json.JSONDecoder().decode(resources), json.JSONDecoder().decode(sb_services), json.JSONDecoder().decode(props),get_geovalidity_by_mecid(id))
@@ -171,13 +172,15 @@ def get_mecinstance_by_id(id):
       cursor.close()
       return MEClist
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def get_locations():
   '''
   This method returns a list containing all tiles available on MEC registry
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -198,19 +201,20 @@ def get_locations():
       cursor.execute(query)#, (hire_start, hire_end)
       Tilelist = []
       for (id, name, lat, lng, organization, resources, sb_services, props) in cursor:
-          tilelisttmp=MECInstance(get_geovalidity_by_mecid(id))
-          for tile in tilelisttmp.id:
+          for tile in get_geovalidity_by_mecid(id):
             Tilelist.append(tile.tile_id)
       cursor.close()
       return Tilelist
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def get_mecinstances_locations():
   '''
   This method return a MECInstance by id
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -237,12 +241,14 @@ def get_mecinstances_locations():
       cursor.close()
       return MEClist
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 def get_mecinstances():
   '''
   This method return a MECInstance by id
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -271,7 +277,8 @@ def get_mecinstances():
       cursor.close()
       return MEClist
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def get_mecinstances_by_tile(tile,write=0):
@@ -279,10 +286,12 @@ def get_mecinstances_by_tile(tile,write=0):
   '''
     This method return a MECInstanceList that contains the MEC in a certain tile(and nested tiles)
   '''
-
+  from openapi_server.input_validation import is_valid_tile
+  if not is_valid_tile(tile):
+    print("Invalid tile rejected: %r" % (tile,))
+    return []
   print("searching for tile "+str(tile))
-  print("searching for tile "+str(tile))
-  print("searching for tile "+str(tile))
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -296,50 +305,28 @@ def get_mecinstances_by_tile(tile,write=0):
 
   else:  
       cursor = cnx.cursor()
-      lentile=len(tile)
       MEClist = []
 
-      #statement = "SELECT mec.id, mec.name, mec.lat, mec.lng, mec.organization, mec.resources, mec.sb_services, mec.props " \
-      #          "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id " \
-      #          "where mt.tile LIKE left('"+tile+"',"+str(lentile)+")" \
-      #          "GROUP BY mec.id;"
+      select_clause = "SELECT mec.id, mec.name, mec.lat, mec.lng, mec.organization, mec.resources, mec.sb_services, mec.props " \
+                  "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id "
       if write == 1:
-        statement = "SELECT mec.id, mec.name, mec.lat, mec.lng, mec.organization, mec.resources, mec.sb_services, mec.props " \
-                  "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id " \
-                  "where mt.tile LIKE '"+tile+"%'" \
-                  "GROUP BY mec.id;"
-        print("statement 1")
-        print(statement)                
-        query = (statement)
-        cursor.execute(query)#, (hire_start, hire_end)
+        statement = select_clause + "where mt.tile LIKE %s GROUP BY mec.id;"
+        cursor.execute(statement, (tile + '%',))
         for (id, name, lat, lng, organization, resources, sb_services, props) in cursor:
 
             meci =  MECInstance(id, name, lat, lng,  organization, json.JSONDecoder().decode(resources), json.JSONDecoder().decode(sb_services), json.JSONDecoder().decode(props), get_geovalidity_by_mecid(id))
             MEClist.append(meci.to_dict())
-      #cursor.close()
       if len(MEClist)==0:
-        statement = "SELECT mec.id, mec.name, mec.lat, mec.lng, mec.organization, mec.resources, mec.sb_services, mec.props " \
-                "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id " \
-                "where mt.tile LIKE left('"+tile+"',length(mt.tile))" \
-                "GROUP BY mec.id;"
-        query = (statement)
-        cursor.execute(query)#, (hire_start, hire_end)
-        print("statement2")
-        print(statement)
+        statement = select_clause + "where mt.tile LIKE left(%s, length(mt.tile)) GROUP BY mec.id;"
+        cursor.execute(statement, (tile,))
         for (id, name, lat, lng, organization, resources, sb_services, props) in cursor:
           
           meci =  MECInstance(id, name, lat, lng,  organization, json.JSONDecoder().decode(resources), json.JSONDecoder().decode(sb_services), json.JSONDecoder().decode(props), get_geovalidity_by_mecid(id))
           MEClist.append(meci.to_dict())
-          
+           
         if len(MEClist)==0:
-          statement = "SELECT mec.id, mec.name, mec.lat, mec.lng, mec.organization, mec.resources, mec.sb_services, mec.props " \
-              "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id " \
-              "where mt.tile LIKE '"+tile+"%'" \
-              "GROUP BY mec.id;"
-          query = (statement)
-          cursor.execute(query)
-          print("statement3")
-          print(statement)
+          statement = select_clause + "where mt.tile LIKE %s GROUP BY mec.id;"
+          cursor.execute(statement, (tile + '%',))
           for (id, name, lat, lng, organization, resources, sb_services, props) in cursor:
         
             meci =  MECInstance(id, name, lat, lng,  organization, json.JSONDecoder().decode(resources), json.JSONDecoder().decode(sb_services), json.JSONDecoder().decode(props), get_geovalidity_by_mecid(id))
@@ -348,13 +335,15 @@ def get_mecinstances_by_tile(tile,write=0):
       cursor.close()
       return MEClist
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def delete_tile_from_mec(mec_id, tile):
   '''
     This method detele a certain tile for the specified MEC
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -376,13 +365,15 @@ def delete_tile_from_mec(mec_id, tile):
       cursor.close()
       return True
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def check_mec_id_exists(mec_id):
   '''
     Returns True if the mec_id exists
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -396,9 +387,9 @@ def check_mec_id_exists(mec_id):
   else:  
       cursor = cnx.cursor()
       id = str(mec_id)
-      query = ("SELECT id FROM "+config['database']+".MECservers where id=%s" % id)
+      query = ("SELECT id FROM "+config['database']+".MECservers where id=%s")
       
-      cursor.execute(query)#, (hire_start, hire_end)
+      cursor.execute(query, (id,))
       
       exist = cursor.fetchone()
 
@@ -409,12 +400,14 @@ def check_mec_id_exists(mec_id):
       else:
         return True
   finally:
-      cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 def check_service_id_exists(mec_id, service_id):
   '''
     Returns True if the service_id exists
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -441,7 +434,8 @@ def check_service_id_exists(mec_id, service_id):
       else:
         return True
   finally:
-      cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
       
       
 def get_tiles_by_mecid(mec_id):
@@ -450,6 +444,7 @@ def get_tiles_by_mecid(mec_id):
   '''
   res = []
 
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -463,10 +458,10 @@ def get_tiles_by_mecid(mec_id):
   else:  
       cursor = cnx.cursor()
 
-      query = ("SELECT mec.id, mt.tile" +
+      query = ("SELECT mec.id, mt.tile " +
                 "FROM "+config['database']+".MECservers as mec INNER JOIN "+config['database']+".`MEC-tile` as mt on mec.id = mt.mec_id " +
                 "where mec.id = %s;")
-      vals = (mec_id)
+      vals = (mec_id,)
       cursor.execute(query, vals)#, (hire_start, hire_end)
       
       for (mec_id, tile) in cursor:
@@ -474,7 +469,8 @@ def get_tiles_by_mecid(mec_id):
       cursor.close()
       return res
   finally:
-    cnx.close()
+      if cnx is not None and cnx.is_connected():
+          cnx.close()
 
 
 def add_tile_mec(mec_id, tile):
@@ -484,6 +480,7 @@ def add_tile_mec(mec_id, tile):
   print("Adding tile "+str(tile)+" to mec "+str(mec_id))
   if check_is_a_tile(tile) is False:
      return False
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -514,6 +511,7 @@ def add_new_mecserver(name="", lat="", lng="", organization="", resources="", sb
   '''
     This method detele a certain tile for the specified MEC
   '''
+  cnx = None
   try:
       cnx = mysql.connector.connect(**config)
   except mysql.connector.Error as err:
@@ -547,6 +545,7 @@ def add_new_mecserver(name="", lat="", lng="", organization="", resources="", sb
     
     
 def add_new_nbservice( mec_id, service_name, host, port, description, props):
+    cnx = None
     try:
         cnx = mysql.connector.connect(**config)
     except mysql.connector.Error as err:
@@ -577,6 +576,7 @@ def add_new_nbservice( mec_id, service_name, host, port, description, props):
         return jsonify({ 'service_id':service_id}), 200
 
 def modify_nbservice( mec_id, service_id, service_name, host, port, description, props):
+    cnx = None
     try:
         cnx = mysql.connector.connect(**config)
     except mysql.connector.Error as err:
@@ -604,9 +604,11 @@ def modify_nbservice( mec_id, service_id, service_name, host, port, description,
         cursor.close()
         return True
     finally:
-        cnx.close()
+        if cnx is not None and cnx.is_connected():
+            cnx.close()
 
 def delete_nbservice( mec_id, service_id):
+    cnx = None
     try:
         cnx = mysql.connector.connect(**config)
     except mysql.connector.Error as err:
@@ -628,9 +630,11 @@ def delete_nbservice( mec_id, service_id):
         cnx.commit()
         return True
     finally:
-        cnx.close()
+        if cnx is not None and cnx.is_connected():
+            cnx.close()
 
 def get_nbservices( mec_id):
+    cnx = None
     try:
         cnx = mysql.connector.connect(**config)
     except mysql.connector.Error as err:
@@ -660,9 +664,11 @@ def get_nbservices( mec_id):
         cnx.commit()
         return resp
     finally:
-        cnx.close()
+        if cnx is not None and cnx.is_connected():
+            cnx.close()
 
 def get_nbservice( mec_id, service_id):
+    cnx = None
     try:
         cnx = mysql.connector.connect(**config)
     except mysql.connector.Error as err:
@@ -692,7 +698,8 @@ def get_nbservice( mec_id, service_id):
         cnx.commit()
         return resp
     finally:
-        cnx.close()
+        if cnx is not None and cnx.is_connected():
+            cnx.close()
         
   
 ###################################################
