@@ -1,0 +1,8 @@
+{{- if .Values.istio.enabled }}
+# Namespace for the Gateway resource. Istio auto-provisions the gateway
+# Deployment/Service in the Gateway's namespace, so it must exist up front.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.istio.gatewayNamespace }}
+{{- end }}

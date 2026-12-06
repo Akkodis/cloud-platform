@@ -28,6 +28,19 @@ maintainers:
 
 dependencies:
 
+# Vendored local charts (no repository: resolved from the charts/ directory).
+- name: apiserver-chart
+  version: 0.1.0
+
+- name: dashboard-chart
+  version: 0.1.0
+
+- name: fivegmeta-kafka-chart
+  version: 0.6.1
+
+- name: user-informations
+  version: 0.1.0
+
 - name: kube-prometheus-stack
   repository: https://prometheus-community.github.io/helm-charts
   version: 84.5.0
@@ -52,3 +65,18 @@ dependencies:
 - name: kafka-ui
   repository: https://kafbat.github.io/helm-charts
   version: 1.6.4
+
+# Optional Istio / Gateway API support (opt-in via istio.enabled=true).
+# The Istio chart repository publishes 'base', 'istiod', 'gateway', 'cni' and
+# 'ztunnel' charts — there is no chart named 'istio'. 'base' installs the CRDs
+# (including Gateway API) and 'istiod' the control plane, which programs the
+# Gateway/HTTPRoute resources in templates/gateway.yaml and httproute.yaml.
+- name: base
+  repository: https://istio-release.storage.googleapis.com/charts
+  version: 1.30.9
+  condition: istio.enabled
+
+- name: istiod
+  repository: https://istio-release.storage.googleapis.com/charts
+  version: 1.30.9
+  condition: istio.enabled

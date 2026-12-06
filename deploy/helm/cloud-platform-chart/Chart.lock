@@ -1,21 +1,39 @@
 dependencies:
+- name: apiserver-chart
+  repository: ""
+  version: 0.1.0
+- name: dashboard-chart
+  repository: ""
+  version: 0.1.0
+- name: fivegmeta-kafka-chart
+  repository: ""
+  version: 0.6.1
+- name: user-informations
+  repository: ""
+  version: 0.1.0
 - name: kube-prometheus-stack
   repository: https://prometheus-community.github.io/helm-charts
-  version: 77.5.0
+  version: 84.5.0
 - name: mariadb-operator
   repository: https://helm.mariadb.com/mariadb-operator
-  version: 25.8.4
+  version: 26.3.0
 - name: mariadb-cluster
   repository: https://helm.mariadb.com/mariadb-operator
-  version: 25.8.4
+  version: 26.3.0
 - name: apisix
   repository: https://charts.apiseven.com
-  version: 2.11.6
+  version: 2.14.0
 - name: cloudnative-pg
   repository: https://cloudnative-pg.github.io/charts
-  version: 0.26.0
+  version: 0.28.0
 - name: kafka-ui
   repository: https://kafbat.github.io/helm-charts
-  version: 1.5.2
-digest: sha256:12e173730858d008d3cf051833b2a82ffa7558d414b1e886f4898c1a69e7f75b
-generated: "2025-10-04T10:10:19.338055775+02:00"
+  version: 1.6.4
+- name: base
+  repository: https://istio-release.storage.googleapis.com/charts
+  version: 1.30.9
+- name: istiod
+  repository: https://istio-release.storage.googleapis.com/charts
+  version: 1.30.9
+digest: sha256:26a0f6eb0d3d43085c8a12f68dca2608561626d6e8c422a0620e9c48a8ccdd51
+generated: "2026-12-06T23:32:09.548040472+01:00"

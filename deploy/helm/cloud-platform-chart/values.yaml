@@ -141,7 +141,7 @@ kube-prometheus-stack:
     grafana.ini:
       server:
         domain: *globalhostname
-        root_url: https://5gmeta-plaform.eu/grafana/
+        root_url: https://5gmeta-platform.eu/grafana/
         serve_from_sub_path: true
 
 
@@ -185,5 +185,16 @@ dashboard-chart:
   image:
     tag: dev
 
-figegmeta-kafka-chart:
+# NOTE: values keys for subcharts must match the subchart's Chart.yaml 'name',
+# not its directory name. The vendored Kafka chart is named 'fivegmeta-kafka-chart'.
+fivegmeta-kafka-chart:
   fullnameOverride: ""
+
+# Optional Istio / Gateway API support (opt-in). When enabled, the 'base' and
+# 'istiod' subcharts are installed and templates/gateway.yaml + httproute.yaml
+# are rendered. The Istio 'base' chart provides the Gateway API CRDs.
+istio:
+  enabled: false
+  # Namespace of the Gateway resource. Istio auto-provisions a gateway
+  # Deployment/Service for it in this namespace (created by the chart).
+  gatewayNamespace: istio-ingress
