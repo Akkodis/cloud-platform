@@ -1,4 +1,5 @@
 import connexion
+import logging
 import os
 import requests
 import sqlalchemy as db
@@ -10,6 +11,8 @@ from openapi_server.input_validation import (
 )
 from openapi_server import db as database
 
+logger = logging.getLogger(__name__)
+
 
 ###ONLY FOR PIPELINES###
 test_mode = os.environ.get("TEST_MODE", "false").lower() == "true"
@@ -20,13 +23,12 @@ def _topics():
     """Lazily reflect the topics table via the shared pooled engine."""
     return database.get_table("topics")
 
-platform_address = os.environ["KAFKA_IP"]
-platform_port = os.environ["KAFKA_PORT"]
 
-#TODO pass the serive name using environment variables.
-client = KSQLAPI(f'http://cloud-platform-cp-ksql-server.cloud-platform.svc.cluster.local:8088')
-#TODO update this
-discovery_url = "http://apiserver.cloud-platform.svc.cluster.local:5000/api/v1"
+# Service endpoints are configurable via the environment (sensible in-cluster defaults).
+client = KSQLAPI(os.environ.get(
+    "KSQLDB_URL", "http://cloud-platform-cp-ksql-server.cloud-platform.svc.cluster.local:8088"))
+discovery_url = os.environ.get(
+    "DISCOVERY_URL", "http://apiserver.cloud-platform.svc.cluster.local:5000/api/v1")
 
 def create_topic(instance_type, data_type, data_sub_type=None, data_format=None, country=None, quadkey=None, source_id=None, source_type=None, license_type=None, license_geo_limit=None, extra_parameters=None):  # noqa: E501
     """catalogue a Kafka topic for the user and returns the topic
@@ -62,7 +64,7 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
         try:
             mec_ids = get_mec_ids(quadkey) # Get MEC IDs from discovery
         except Exception as err:
-            print(f"{err}")
+            logger.error("%s", err)
             return "Error getting MEC IDs.", 502
         if not mec_ids:
             return "No serving MECs in the selected tile or invalid tile.", 404
@@ -84,7 +86,7 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
             try:
                 create_stream_from_topic(stream_name, topic_name)
             except Exception as err:
-                print(err)
+                logger.error("%s", err)
                 return "Invalid dataType or instance_type.", 400
 
         inc = 0
@@ -157,10 +159,10 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
                     first = False
 
         try:
-            print(query)
+            logger.debug("%s", query)
             client.ksql(query)
         except Exception as err:
-            print(f"{err}")
+            logger.error("%s", err)
             return "Invalid dataType or instance_type.", 400
     else: # DOWNLOAD DATAFLOW
         topic_name = data_type
@@ -174,17 +176,17 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
         try:
             create_stream_from_topic2(dest_stream, dest_stream) # Create a stream for the event topic created for the user
         except Exception as err:
-            print(f"{err}")
+            logger.error("%s", err)
             return "Invalid dataType or instance_type.", 400
 
         if not stream_exists(topic_name): # Query the stream previously created to move the data to the general event topic
             query = 'CREATE STREAM "' + dest_stream + '_2' + '" ' "WITH (kafka_topic='" + topic_name + "') " 'AS SELECT * FROM "' + dest_stream + '" ;'
 
             try:
-                print(query)
+                logger.debug("%s", query)
                 client.ksql(query)
             except Exception as err:
-                print(f"{err}")
+                logger.error("%s", err)
                 return "Invalid dataType or instance_type.", 400
 
     if not test_mode:
@@ -238,13 +240,15 @@ def delete_topic(topic_name):  # noqa: E501
     # Validate before interpolating into DROP statements (ksql injection).
     topic_name = sanitize_ksql_identifier(topic_name)
 
+    x_user_id = connexion.request.headers['X-Userinfo'].upper()
+    # Authorization: a user may only delete their own topics.
+    if not topic_name.startswith(x_user_id + "_"):
+        return {"error": "The topic does not belong to the user"}, 403
+
     if not topic_exists(topic_name):
         return {
             "error": "Topic not found"
         }, 404
-
-    x_user_id = connexion.request.headers['X-Userinfo'].upper()
-
 
     if 'EVENT' in topic_name:
         client.ksql('drop stream "'+ topic_name + '_2"')

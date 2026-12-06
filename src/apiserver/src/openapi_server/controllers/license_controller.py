@@ -9,10 +9,10 @@ from flask import current_app, g
 
 import os
 
-host     = os.environ['MONGODB_HOST']
-username = os.environ['MONGODB_USER']
-password = os.environ['MONGODB_PASSWORD']
-database = os.environ['LICENSE_DB_NAME']
+host     = os.environ.get('MONGODB_HOST', '')
+username = os.environ.get('MONGODB_USER', '')
+password = os.environ.get('MONGODB_PASSWORD', '')
+database = os.environ.get('LICENSE_DB_NAME', '')
 
 def get_db():
     if 'mongodb' not in g:
