@@ -127,6 +127,65 @@ class MecServicesTest(RefactorTestBase):
         self.assertEqual(status, 404)
 
 
+class BatchedTilesTest(RefactorTestBase):
+    """get_mecinstances must issue 2 queries (MECs + tiles), not N+1."""
+
+    def test_get_mecinstances_uses_two_queries(self):
+        mec_rows = [(1, "m1", 0.0, 0.0, "org", "{}", "[]", "{}"),
+                    (2, "m2", 0.0, 0.0, "org", "{}", "[]", "{}"),
+                    (3, "m3", 0.0, 0.0, "org", "{}", "[]", "{}")]
+        tile_rows = [(1, "120202"), (2, "120203"), (3, "120204")]
+
+        class Cur:
+            def __init__(self):
+                self.calls = []
+                self._results = [mec_rows, tile_rows]
+                self.description = None
+
+            def execute(self, stmt, params=None):
+                self.calls.append(stmt)
+
+            def __iter__(self):
+                return iter(self._results[len(self.calls) - 1])
+
+            def close(self):
+                pass
+
+        cur = Cur()
+
+        @contextmanager
+        def fake():
+            yield FakeCnx(cur)
+
+        with mock.patch.object(database, "discovery_connection", fake), \
+             mock.patch.object(database, "discovery_db_name", return_value="disc"):
+            result = d5.get_mecinstances()
+
+        self.assertEqual(len(cur.calls), 2)  # one MEC query + one batched tile query
+        self.assertIn("IN (%s,%s,%s)", cur.calls[1])
+        self.assertEqual(len(result), 3)
+
+    def test_tiles_map_groups_by_mec(self):
+        class Cur:
+            def __init__(self):
+                self.description = None
+
+            def execute(self, stmt, params=None):
+                pass
+
+            def __iter__(self):
+                return iter([(1, "120202"), (1, "120203"), (2, "121212")])
+
+            def close(self):
+                pass
+
+        with mock.patch.object(database, "discovery_db_name", return_value="disc"):
+            tiles = d5._tiles_map(Cur(), [1, 2])
+            self.assertEqual(len(tiles[1]), 2)
+            self.assertEqual(len(tiles[2]), 1)
+            self.assertEqual(d5._tiles_map(Cur(), []), {})
+
+
 class TopicAuthorizationTest(RefactorTestBase):
     def _request(self, user):
         req = mock.MagicMock()

@@ -80,13 +80,31 @@ def get_geovalidity_by_mecid(id):
         return _db_error(err, "get_geovalidity_by_mecid")
 
 
-def _mecinstance_from_row(row):
+def _mecinstance_from_row(row, tiles):
     (id, name, lat, lng, organization, resources, sb_services, props) = row
     return MECInstance(id, name, lat, lng, organization,
                        json.JSONDecoder().decode(resources),
                        json.JSONDecoder().decode(sb_services),
                        json.JSONDecoder().decode(props),
-                       get_geovalidity_by_mecid(id))
+                       tiles)
+
+
+def _tiles_map(cursor, ids):
+    """Fetch tiles for many MEC ids in a single query (avoids N+1).
+
+    Returns ``{mec_id: [GeolocationTile, ...]}``.
+    """
+    result = {}
+    if not ids:
+        return result
+    placeholders = ",".join(["%s"] * len(ids))
+    cursor.execute(
+        f"SELECT mec_id, tile FROM {_dbname()}.`MEC-tile` WHERE mec_id IN ({placeholders})",
+        tuple(ids),
+    )
+    for mec_id, tile in cursor:
+        result.setdefault(mec_id, []).append(GeolocationTile(len(tile), tile))
+    return result
 
 
 def get_mecinstance_by_id(id):
@@ -95,7 +113,9 @@ def get_mecinstance_by_id(id):
         with database.discovery_connection() as cnx:
             cursor = cnx.cursor()
             cursor.execute(f"SELECT * FROM {_dbname()}.MECservers where id=%s", (str(id),))
-            meclist = [default(_mecinstance_from_row(row).to_dict()) for row in cursor]
+            rows = list(cursor)
+            tiles = _tiles_map(cursor, [r[0] for r in rows])
+            meclist = [default(_mecinstance_from_row(r, tiles.get(r[0], [])).to_dict()) for r in rows]
             cursor.close()
             return meclist
     except mysql.connector.Error as err:
@@ -108,10 +128,9 @@ def get_locations():
         with database.discovery_connection() as cnx:
             cursor = cnx.cursor()
             cursor.execute(f"SELECT * FROM {_dbname()}.MECservers")
-            tilelist = []
-            for (id, _name, _lat, _lng, _org, _res, _sb, _props) in cursor:
-                for tile in get_geovalidity_by_mecid(id):
-                    tilelist.append(tile.tile_id)
+            rows = list(cursor)
+            tiles = _tiles_map(cursor, [r[0] for r in rows])
+            tilelist = [t.tile_id for r in rows for t in tiles.get(r[0], [])]
             cursor.close()
             return tilelist
     except mysql.connector.Error as err:
@@ -124,10 +143,10 @@ def get_mecinstances_locations():
         with database.discovery_connection() as cnx:
             cursor = cnx.cursor()
             cursor.execute(f"SELECT * FROM {_dbname()}.MECservers")
-            meclist = []
-            for (id, name, lat, lng, _org, _res, _sb, _props) in cursor:
-                meci = MECInstance(id, name, lat, lng, get_geovalidity_by_mecid(id))
-                meclist.append(default(meci.to_dict()))
+            rows = list(cursor)
+            tiles = _tiles_map(cursor, [r[0] for r in rows])
+            meclist = [default(MECInstance(r[0], r[1], r[2], r[3], tiles.get(r[0], [])).to_dict())
+                       for r in rows]
             cursor.close()
             return meclist
     except mysql.connector.Error as err:
@@ -140,7 +159,9 @@ def get_mecinstances():
         with database.discovery_connection() as cnx:
             cursor = cnx.cursor()
             cursor.execute(f"SELECT * FROM {_dbname()}.MECservers")
-            meclist = [_mecinstance_from_row(row).to_dict() for row in cursor]
+            rows = list(cursor)
+            tiles = _tiles_map(cursor, [r[0] for r in rows])
+            meclist = [_mecinstance_from_row(r, tiles.get(r[0], [])).to_dict() for r in rows]
             cursor.close()
             return meclist
     except mysql.connector.Error as err:
@@ -163,16 +184,18 @@ def get_mecinstances_by_tile(tile, write=0):
     try:
         with database.discovery_connection() as cnx:
             cursor = cnx.cursor()
-            meclist = []
+            rows = []
             if write == 1:
                 cursor.execute(select_clause + "where mt.tile LIKE %s GROUP BY mec.id;", (tile + '%',))
-                meclist = [_mecinstance_from_row(row).to_dict() for row in cursor]
-            if len(meclist) == 0:
+                rows = list(cursor)
+            if not rows:
                 cursor.execute(select_clause + "where mt.tile LIKE left(%s, length(mt.tile)) GROUP BY mec.id;", (tile,))
-                meclist = [_mecinstance_from_row(row).to_dict() for row in cursor]
-                if len(meclist) == 0:
+                rows = list(cursor)
+                if not rows:
                     cursor.execute(select_clause + "where mt.tile LIKE %s GROUP BY mec.id;", (tile + '%',))
-                    meclist = [_mecinstance_from_row(row).to_dict() for row in cursor]
+                    rows = list(cursor)
+            tiles = _tiles_map(cursor, [r[0] for r in rows])
+            meclist = [_mecinstance_from_row(r, tiles.get(r[0], [])).to_dict() for r in rows]
             cursor.close()
             return meclist
     except mysql.connector.Error as err:
