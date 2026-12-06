@@ -66,6 +66,13 @@ global:
        client: apisix
        secret: ""
 
+   # SMTP (e.g. AWS SES) credentials for Keycloak realm email. NEVER commit
+   # real values; provide at install time. Empty user disables SMTP auth.
+   smtp:
+     host: "email-smtp.eu-west-3.amazonaws.com"
+     user: ""
+     password: ""
+
 apisix:
     fullnameOverride: "apisix"
     control:
