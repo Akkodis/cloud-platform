@@ -22,3 +22,31 @@
 # Python bytecode
 __pycache__/
 *.py[cod]
+
+# Python environments / build / test artifacts
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local secrets / environment files — never commit
+.env
+.env.*
+*.secret.yaml
+private-values.yaml
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

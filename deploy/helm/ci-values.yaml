@@ -1,0 +1,24 @@
+# Dummy values for CI (helm lint / helm template) ONLY.
+# Never use these credentials in a real deployment.
+global:
+  cloudplatform:
+    password: ci-dummy
+    dbrootpassword: ci-dummy
+  mariadb:
+    password: ci-dummy
+    rootpassword: ci-dummy
+  broker:
+    password: ci-dummy
+  keycloak:
+    postgresql:
+      password: ci-dummy
+  ferretdb:
+    password: ci-dummy
+  kafkaui:
+    password: ci-dummy
+  oauth2:
+    apisix:
+      secret: ci-dummy
+  smtp:
+    user: ci-dummy
+    password: ci-dummy
