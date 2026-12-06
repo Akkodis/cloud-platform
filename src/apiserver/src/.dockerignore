@@ -1,0 +1,17 @@
+# Keep the runtime image small and reproducible.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.env
+
+# Tests and dev tooling are not needed at runtime.
+openapi_server/test/
+requirements.txt
+Dockerfile
+.dockerignore

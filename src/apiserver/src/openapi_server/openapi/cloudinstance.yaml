@@ -24,7 +24,28 @@ tags:
   description: MEC services for sensors and devices
 - name: Northbound services
   description: MEC services for the Cloud Platform
+- name: Health
+  description: Liveness probe
 paths:
+  /health:
+    get:
+      tags:
+      - Health
+      summary: Liveness probe
+      description: Returns a static OK without accessing the database or any downstream service. Used by Kubernetes probes and the Docker HEALTHCHECK.
+      operationId: get_health
+      responses:
+        '200':
+          description: The API server process is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+      x-openapi-router-controller: openapi_server.controllers.health_controller
   /mecs/{mec_id}/types:
     get:
       tags:
