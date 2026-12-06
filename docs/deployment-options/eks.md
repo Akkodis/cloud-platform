@@ -5,13 +5,13 @@
 The 5GMETA Cloud Platform was deployed on Amazon Elastic Kubernetes Service ([Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/getting-started.html)). For more information, see  [Creating an Amazon EKS cluster](https://docs.aws.amazon.com/eks/latest/userguide/create-cluster.html)  and  [Amazon EKS nodes](https://docs.aws.amazon.com/eks/latest/userguide/eks-compute.html).
 
 
-The following picture shows the architecurte of an AWS EKS cluster:
+The following picture shows the architecture of an AWS EKS cluster:
 
 ![EKS Architecture](../images/eks-architecture.png)
 
 ## Prerequisites
 
-The followng tools are needed:
+The following tools are needed:
 - [Terraform](https://developer.hashicorp.com/terraform)
 - [Kubectl](https://docs.aws.amazon.com/eks/latest/userguide/install-kubectl.html)
 - [Eksctl](https://docs.aws.amazon.com/eks/latest/userguide/eksctl.html).
