@@ -1,17 +1,14 @@
 openapi: 3.0.0
 info:
   title: 5G-META Cloud Platform API Server
-  description: "API to manage pipeline instances and instace types in different 5GMETA\
-    \ MEC Servers. \nCloud components. The Instance API has the scope to consent the\
-    \ request of a \npipeline instance and receive the confirmation of the instance\
-    \ deployment. \nAn instance can be deleted, but not be modified or updated.\""
+  description: "API to manage pipeline instances and instance types in different 5GMETA MEC Servers. \nCloud components. The Instance API has the scope to consent to the request of a \npipeline instance and receive the confirmation of the instance deployment. \nAn instance can be deleted, but not be modified or updated.\"\n\nAuthentication: requests are authenticated at the Apache APISIX gateway using the Keycloak openid-connect plugin. The gateway forwards the authenticated user's identifier in the X-Userinfo header, which this API trusts. Direct in-cluster access to the API server must therefore be restricted to the gateway (see deployment NetworkPolicies)."
   contact:
     name: 5GMETA
-    url: https://5gmeta-project.eu/"
+    url: https://5gmeta-project.eu/
     email: 5gmeta@akkodis.com
   license:
-    name: Apache 2.0
-    url: http://www.apache.org/licenses/LICENSE-2.0.html
+    name: EUPL-1.2
+    url: https://eupl.eu/1.2/en/
   version: 1.0.0
 externalDocs:
   description: Find out more about 5GMETA
@@ -27,7 +24,6 @@ tags:
   description: MEC services for sensors and devices
 - name: Northbound services
   description: MEC services for the Cloud Platform
-
 paths:
   /mecs/{mec_id}/types:
     get:
@@ -45,18 +41,16 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstanceType'
-        "414":
+        '404':
           description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
     post:
       tags:
@@ -81,22 +75,20 @@ paths:
         required: true
         x-body-name: payload
       responses:
-        "200":
+        '200':
           description: Instance type successfully added
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstanceType'
-        "400":
+        '400':
           description: Invalid instance type
-        "402":
+        '409':
           description: The instance type already exists
-        "414":
+        '404':
           description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
   /mecs/{mec_id}/types/{type_id}:
     get:
@@ -122,22 +114,18 @@ paths:
         schema:
           type: integer
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstanceType'
-        "400":
+        '400':
           description: Invalid instance type
-        "404":
-          description: Instance type not found
-        "414":
-          description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '404':
+          description: Instance type not found; Edge server not found
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
     delete:
       tags:
@@ -162,22 +150,18 @@ paths:
         schema:
           type: integer
       responses:
-        "200":
+        '200':
           description: Instance type successfully deleted
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstanceType'
-        "400":
+        '400':
           description: Invalid instance type
-        "404":
-          description: Instance type not found
-        "414":
-          description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '404':
+          description: Instance type not found; Edge server not found
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
     patch:
       tags:
@@ -209,22 +193,18 @@ paths:
         required: true
         x-body-name: payload
       responses:
-        "200":
+        '200':
           description: Instance type successfully updated
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/InstanceType'
-        "400":
+        '400':
           description: Invalid instance type
-        "404":
-          description: Instance type not found
-        "414":
-          description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '404':
+          description: Instance type not found; Edge server not found
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
   /mecs/{mec_id}/instances:
     get:
@@ -242,18 +222,16 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Instance'
-        "414":
+        '404':
           description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
     post:
       tags:
@@ -277,28 +255,22 @@ paths:
         required: true
         x-body-name: payload
       responses:
-        "200":
+        '200':
           description: Reservation successfully made
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Instance'
-        "400":
+        '400':
           description: Invalid instance
-        "404":
-          description: The selected instance type is not available on this Edge server
-        "405":
+        '404':
+          description: The selected instance type is not available on this Edge server; Edge server not found
+        '405':
           description: The selected datatype is not available on this Edge server
-        "414":
-          description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "501":
+        '502':
+          description: Edge Instance API not available in specified server; Error orchestrating the pipeline instance; Failed to establish connection with Edge Instance API
+        '501':
           description: There are no enough resources to deploy the instance
-        "502":
-          description: Error orchestrating the pipeline instance
-        "510":
-          description: Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
   /mecs/{mec_id}/instances/{instance_id}:
     get:
@@ -324,22 +296,18 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Instance'
-        "400":
+        '400':
           description: Invalid instance
-        "404":
-          description: Instance not found
-        "414":
-          description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '404':
+          description: Instance not found; Edge server not found
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
     delete:
       tags:
@@ -364,24 +332,19 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Instance successfully deleted
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Instance'
-        "400":
+        '400':
           description: Invalid instance
-        "404":
-          description: Instance not found
-        "414":
-          description: Edge server not found
-        "415":
-          description: Edge Instance API not avalaible in specified server
-        "510":
-          description: Failed to establish connection with Edge Instance API
+        '404':
+          description: Instance not found; Edge server not found
+        '502':
+          description: Edge Instance API not available in specified server; Failed to establish connection with Edge Instance API
       x-openapi-router-controller: openapi_server.controllers.types_instances_controller
-
   /mec/locations:
     get:
       tags:
@@ -389,13 +352,13 @@ paths:
       summary: Get serving MEC servers with their locations
       operationId: get_mec_locations
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MECLocationsList'
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -406,13 +369,13 @@ paths:
       summary: Get all serving MEC servers
       operationId: get_mecs
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MECInstanceList'
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -429,13 +392,13 @@ paths:
               $ref: '#/components/schemas/MECCreation'
         required: true
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
-        "404":
+        '404':
           description: No services found
           content: {}
-        "405":
+        '400':
           description: Invalid input
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -455,16 +418,16 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MECInstanceList'
-        "400":
+        '400':
           description: Invalid ID supplied
           content: {}
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -483,13 +446,13 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
-        "400":
+        '400':
           description: Invalid ID supplied
           content: {}
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -500,16 +463,15 @@ paths:
       summary: Get list of tiles
       operationId: get_tiles
       responses:
-        "200":
+        '200':
           description: Successful operation
-        "401":
+        '401':
           description: Invalid tile supplied
           content: {}
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
-
   /mec/tile/{tile}:
     get:
       tags:
@@ -526,16 +488,16 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MECInstanceList'
-        "401":
+        '401':
           description: Invalid tile supplied
           content: {}
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -563,17 +525,14 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
-        "400":
-          description: Invalid ID supplied
+        '400':
+          description: Invalid ID supplied; Invalid input
           content: {}
-        "404":
+        '404':
           description: No services found
-          content: {}
-        "405":
-          description: Invalid input
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
     delete:
@@ -599,20 +558,19 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
-        "400":
+        '400':
           description: Invalid ID supplied
           content: {}
-        "401":
+        '401':
           description: Invalid tile supplied
           content: {}
-        "404":
+        '404':
           description: No services found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
-
   /mec/{mec_id}/nbservices:
     get:
       tags:
@@ -629,7 +587,7 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
@@ -656,11 +614,10 @@ paths:
             schema:
               $ref: '#/components/schemas/NBService'
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
-
   /mec/{mec_id}/nbservices/{service_id}:
     get:
       tags:
@@ -685,7 +642,7 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
@@ -715,7 +672,7 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
@@ -747,12 +704,10 @@ paths:
             schema:
               $ref: '#/components/schemas/NBService'
       responses:
-        "200":
+        '200':
           description: Successful operation
           content: {}
       x-openapi-router-controller: openapi_server.controllers.mec_services_controller
-
-
   /dataflows/{dataType}/query:
     get:
       tags:
@@ -826,7 +781,7 @@ paths:
           additionalProperties:
             type: string
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             application/json:
@@ -841,11 +796,10 @@ paths:
                 items:
                   type: integer
                 x-content-type: application/json
-        "405":
+        '400':
           description: Invalid input
           content: {}
       x-openapi-router-controller: openapi_server.controllers.dataflow_catalogue_controller
-
   /dataflows/{dataType}/query/count:
     get:
       tags:
@@ -919,7 +873,7 @@ paths:
           additionalProperties:
             type: string
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             text/plain:
@@ -927,11 +881,10 @@ paths:
                 type: integer
                 example: 5
                 x-content-type: text/plain
-        "405":
+        '400':
           description: Invalid input
           content: {}
       x-openapi-router-controller: openapi_server.controllers.dataflow_catalogue_controller
-
   /datatypes/{quadkey}:
     get:
       tags:
@@ -948,7 +901,7 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             application/json:
@@ -973,18 +926,17 @@ paths:
         schema:
           type: string
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             text/plain:
               schema:
                 type: string
                 x-content-type: text/plain
-        "405":
+        '404':
           description: Not existing type
           content: {}
       x-openapi-router-controller: openapi_server.controllers.dataflow_catalogue_controller
-
   /topics:
     get:
       tags:
@@ -999,20 +951,19 @@ paths:
         explode: false
         schema:
           type: string
-          format: uuid
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             application/json:
               schema:
                 type: array
                 example:
-                - "links_cpm_1, links_cam_1, links_video_1, links_cam_2, links_cam_3"
+                - links_cpm_1, links_cam_1, links_video_1, links_cam_2, links_cam_3
                 items:
                   type: string
                 x-content-type: application/json
-        "404":
+        '404':
           description: Not found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.topic_management_controller
@@ -1038,16 +989,15 @@ paths:
         explode: false
         schema:
           type: string
-          format: uuid
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             text/plain:
               schema:
                 type: string
                 x-content-type: text/plain
-        "404":
+        '404':
           description: Not found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.topic_management_controller
@@ -1072,12 +1022,11 @@ paths:
         explode: false
         schema:
           type: string
-          format: uuid
       responses:
-        "200":
+        '200':
           description: successful operation
           content: {}
-        "404":
+        '404':
           description: Not found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.topic_management_controller
@@ -1168,9 +1117,8 @@ paths:
         explode: false
         schema:
           type: string
-          format: uuid
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             text/plain:
@@ -1178,7 +1126,7 @@ paths:
                 type: string
                 example: links_cpm_1
                 x-content-type: text/plain
-        "405":
+        '400':
           description: Invalid input
           content: {}
       x-openapi-router-controller: openapi_server.controllers.topic_management_controller
@@ -1186,7 +1134,7 @@ paths:
     get:
       tags:
       - Dataflow catalogue
-      summary: Returns the metadata of the choosen DataFlow
+      summary: Returns the metadata of the chosen DataFlow
       operationId: get_metadata
       parameters:
       - name: dataFlowId
@@ -1198,27 +1146,24 @@ paths:
         schema:
           type: integer
       responses:
-        "200":
+        '200':
           description: successful operation
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataFlow'
-        "404":
+        '404':
           description: Invalid found
           content: {}
       x-openapi-router-controller: openapi_server.controllers.dataflow_catalogue_controller
-
-
-
   /licenses:
     get:
       tags:
-      - "License"
+      - License
       summary: List with all the licenses
       operationId: get_licenses
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1235,13 +1180,13 @@ paths:
                     geolimit: country
                     commercial: non-profit
                 total_records: 2
-        "500":
+        '500':
           description: Internal Server error
           content: {}
       x-openapi-router-controller: openapi_server.controllers.license_controller
     post:
       tags:
-      - "License"
+      - License
       summary: Create a new license
       operationId: post_licenses
       requestBody:
@@ -1251,25 +1196,24 @@ paths:
               $ref: '#/components/schemas/license'
         required: true
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/license'
-        "400":
+        '400':
           description: License already exists
           content: {}
-        "500":
+        '500':
           description: Internal Server error
           content: {}
       x-codegen-request-body-name: payload
       x-openapi-router-controller: openapi_server.controllers.license_controller
-
   /license/{license_id}:
     get:
       tags:
-      - "License"
+      - License
       summary: Get license_example information
       operationId: get_license
       parameters:
@@ -1282,22 +1226,22 @@ paths:
           type: integer
           example: 0
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/license'
-        "404":
+        '404':
           description: License not found
           content: {}
-        "500":
+        '500':
           description: Internal Server error
           content: {}
       x-openapi-router-controller: openapi_server.controllers.license_controller
     put:
       tags:
-      - "License"
+      - License
       summary: Update license information
       operationId: put_license
       parameters:
@@ -1319,7 +1263,7 @@ paths:
               commercial: profit
         required: true
       responses:
-        "200":
+        '200':
           description: Success
           content:
             application/json:
@@ -1330,17 +1274,17 @@ paths:
                 license:
                   geolimit: city
                   commercial: profit
-        "404":
+        '404':
           description: License not found
           content: {}
-        "500":
+        '500':
           description: Internal Server error
           content: {}
       x-codegen-request-body-name: payload
       x-openapi-router-controller: openapi_server.controllers.license_controller
     delete:
       tags:
-      - "License"
+      - License
       summary: Delete a specific license
       operationId: delete_license
       parameters:
@@ -1353,17 +1297,16 @@ paths:
           type: integer
           example: 0
       responses:
-        "200":
+        '200':
           description: Success
           content: {}
-        "404":
+        '404':
           description: License not found
           content: {}
-        "500":
+        '500':
           description: Internal Server error
           content: {}
       x-openapi-router-controller: openapi_server.controllers.license_controller
-
 components:
   schemas:
     InstanceType:
@@ -1462,31 +1405,31 @@ components:
           $ref: '#/components/schemas/GeolocationTileList'
       example:
         name: SanSebastian-MEC
-        lat: "43.2922071"
-        lng: "-1.987018,17"
+        lat: '43.2922071'
+        lng: -1.987018,17
         organization: Vicomtech
         resources:
-          memory: "16"
-          cpu: "12"
-          gpu: "true"
+          memory: '16'
+          cpu: '12'
+          gpu: 'true'
           storage: 1000"
         sb_services:
         - service_name: message-broker
           description: Message Broker
-          host: "host"
-          port: "5673"
+          host: host
+          port: '5673'
         - service_name: video-broker
           description: Video Stream Broker
-          host: "host"
-          port: "8443"
+          host: host
+          port: '8443'
         - service_name: registration-api
           description: Registration API
-          host: "host"
-          port: "12346"
+          host: host
+          port: '12346'
         props: {}
         geolocation:
-        - tile-id: "0331110121011323"
-        - tile-id: "0331110121023020"
+        - tile-id: '0331110121011323'
+        - tile-id: '0331110121023020'
       xml:
         name: MECInstance
     MECInstance:
@@ -1524,33 +1467,33 @@ components:
           items:
             $ref: '#/components/schemas/GeolocationTileList'
       example:
-        id: "1"
+        id: '1'
         name: MEC0
         organization: Organisation
-        lat: "43.2922071"
-        lng: "-1.987018,17"
+        lat: '43.2922071'
+        lng: -1.987018,17
         resources:
-          memory: "16"
-          cpu: "12"
-          gpu: "true"
-          storage: "1000"
+          memory: '16'
+          cpu: '12'
+          gpu: 'true'
+          storage: '1000'
         sb_services:
         - service_name: message-broker
           description: Message Broker
-          host: "host"
-          port: "5673"
+          host: host
+          port: '5673'
         - service_name: video-broker
           description: Video Stream Broker
-          host: "host"
-          port: "8443"
+          host: host
+          port: '8443'
         - service_name: registration-api
           description: Registration API
-          host: "host"
-          port: "12346"
-        props: "{}"
+          host: host
+          port: '12346'
+        props: '{}'
         geolocation:
-        - tile-id: "033111012101132312"
-        - tile-id: "033111012102302012"
+        - tile-id: '033111012101132312'
+        - tile-id: '033111012102302012'
       xml:
         name: MECInstance
     MECLocation:
@@ -1571,12 +1514,12 @@ components:
           items:
             $ref: '#/components/schemas/GeolocationTileList'
       example:
-        id: "1"
+        id: '1'
         name: SanSebastian-MEC
         organization: Vicomtech
         geolocation:
-        - tile-id: "033111012101132312"
-        - tile-id: "033111012102302012"
+        - tile-id: '033111012101132312'
+        - tile-id: '033111012102302012'
       xml:
         name: MECInstance
     MECLocationsList:
@@ -1616,8 +1559,8 @@ components:
       example:
         service_name: message-broker
         description: Message Broker
-        host: "host"
-        port: "5673"
+        host: host
+        port: '5673'
         props: props
     NBService:
       title: NBService
@@ -1647,9 +1590,9 @@ components:
       example:
         service_name: message-broker
         description: Message Broker
-        host: "host"
-        port: "61616"
-        props: "{}"
+        host: host
+        port: '61616'
+        props: '{}'
     GeolocationTileList:
       type: array
       items:
@@ -1665,10 +1608,8 @@ components:
       xml:
         name: Geolocation
       example:
-        tile-id: "033111012101132313"
+        tile-id: '033111012101132313'
         zoom-level: 18
-
-
     license-data:
       required:
       - commercial
@@ -1677,10 +1618,10 @@ components:
       properties:
         geolimit:
           type: string
-          description: "Geolimit: {local, city, country, global}"
+          description: 'Geolimit: {local, city, country, global}'
         commercial:
           type: string
-          description: "Commercial: {profit, non-profit}"
+          description: 'Commercial: {profit, non-profit}'
       example:
         geolimit: geolimit
         commercial: commercial
@@ -1730,7 +1671,7 @@ components:
           dataSubType: dataSubType
         dataInfo:
           dataFormat: dataFormat
-          dataSampleRate: 0.80082819046101150206595775671303272247314453125
+          dataSampleRate: 0.8008281904610115
           dataflowDirection: dataflowDirection
           extraAttributes: extraAttributes
         licenseInfo:
@@ -1746,8 +1687,8 @@ components:
           timeZone: 2
           sourceLocationInfo:
             locationCountry: locationCountry
-            locationLatitude: 9.301444243932575517419536481611430644989013671875
-            locationLongitude: 3.61607674925191080461672754609026014804840087890625
+            locationLatitude: 9.301444243932576
+            locationLongitude: 3.616076749251911
             locationQuadkey: locationQuadkey
     DataInfo:
       required:
@@ -1765,7 +1706,7 @@ components:
           type: string
       example:
         dataFormat: dataFormat
-        dataSampleRate: 0.80082819046101150206595775671303272247314453125
+        dataSampleRate: 0.8008281904610115
         dataflowDirection: dataflowDirection
         extraAttributes: extraAttributes
     LicenseInfo:
@@ -1796,8 +1737,8 @@ components:
           type: string
       example:
         locationCountry: locationCountry
-        locationLatitude: 9.301444243932575517419536481611430644989013671875
-        locationLongitude: 3.61607674925191080461672754609026014804840087890625
+        locationLatitude: 9.301444243932576
+        locationLongitude: 3.616076749251911
         locationQuadkey: locationQuadkey
     DataSourceInfo:
       required:
@@ -1831,8 +1772,8 @@ components:
         timeZone: 2
         sourceLocationInfo:
           locationCountry: locationCountry
-          locationLatitude: 9.301444243932575517419536481611430644989013671875
-          locationLongitude: 3.61607674925191080461672754609026014804840087890625
+          locationLatitude: 9.301444243932576
+          locationLongitude: 3.616076749251911
           locationQuadkey: locationQuadkey
     DataTypeInfo:
       required:
@@ -1847,7 +1788,17 @@ components:
       example:
         dataType: dataType
         dataSubType: dataSubType
-
+    Error:
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+          description: Human-readable error message
+        code:
+          type: integer
+          description: HTTP status code
   responses:
     MaskError:
       description: When any error occurs on mask

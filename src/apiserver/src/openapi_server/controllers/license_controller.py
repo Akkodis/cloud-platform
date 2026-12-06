@@ -1,5 +1,4 @@
 import connexion
-import six
 
 from openapi_server.models.license import License  # noqa: E501
 from openapi_server.models.license_data import LicenseData

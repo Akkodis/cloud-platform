@@ -3,7 +3,7 @@
 from __future__ import absolute_import
 
 from flask import json
-from six import BytesIO
+from io import BytesIO
 
 from swagger_server.models.license import License  # noqa: E501
 from swagger_server.models.license_data import LicenseData  # noqa: E501

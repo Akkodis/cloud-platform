@@ -18,3 +18,7 @@
 # Ignore compressed Helm Charts
 
 *.tgz
+
+# Python bytecode
+__pycache__/
+*.py[cod]

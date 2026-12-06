@@ -1,15 +1,15 @@
-connexion[swagger-ui,flask,uvicorn] 
-python_dateutil
-setuptools
-flask-sqlalchemy
-flask-marshmallow
-marshmallow-sqlalchemy
-pymysql
-sqlalchemy
-sqlalchemy-utils
-Flask-MySQL
-cryptography
-mysql-connector-python
-pymongo
-orjson
-ksqldb
+# 5GMETA Cloud Platform API server — runtime dependencies.
+# Pinned to compatible major versions; see requirements.lock for the exact
+# resolved versions used in CI/builds.
+connexion[swagger-ui,flask,uvicorn]>=3.1,<4
+Flask>=3.0,<4
+uvicorn>=0.30,<1
+SQLAlchemy>=2.0,<3
+PyMySQL>=1.1,<2
+mysql-connector-python>=9.0,<10
+python-dateutil>=2.9,<3
+requests>=2.32,<3
+pymongo>=4.8,<5
+ksqldb>=1.0,<2
+cryptography>=43,<46
+setuptools>=70

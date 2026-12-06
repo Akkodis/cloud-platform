@@ -1,5 +1,4 @@
 import connexion
-import six
 
 from openapi_server.models.mec_instance import MECInstance
 from openapi_server.models.mec_creation import MECCreation  # noqa: E501

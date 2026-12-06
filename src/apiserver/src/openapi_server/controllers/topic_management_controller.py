@@ -8,22 +8,17 @@ from openapi_server.controllers.dataflow_catalogue_controller import get_data_fl
 from openapi_server.input_validation import (
     is_valid_quadkey_prefix, sanitize_ksql_identifier, escape_ksql_literal,
 )
+from openapi_server import db as database
 
 
-db_host = os.environ["DB_HOST"]
-db_port = os.environ["DB_PORT"]
-db_user = os.environ["DB_USER"]
-db_password = os.environ["DB_PASSWORD"]
-db_name = os.environ["DATAFLOW_DB_NAME"]
-
-###ONLY FOP PIPELINES###
+###ONLY FOR PIPELINES###
 test_mode = os.environ.get("TEST_MODE", "false").lower() == "true"
 ########################
-engine = db.create_engine('mysql+pymysql://'+db_user+':'+db_password+'@'+db_host+':'+db_port+'/'+db_name, isolation_level="READ UNCOMMITTED")
-# connection = engine.connect()
-metadata = db.MetaData()
-dataflows = db.Table('dataflows', metadata, autoload_with=engine)
-topics = db.Table('topics', metadata, autoload_with=engine)
+
+
+def _topics():
+    """Lazily reflect the topics table via the shared pooled engine."""
+    return database.get_table("topics")
 
 platform_address = os.environ["KAFKA_IP"]
 platform_port = os.environ["KAFKA_PORT"]
@@ -63,16 +58,14 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
 
     :rtype: str
     """
-    connection_local = engine.connect()
-
     if not test_mode:
         try:
             mec_ids = get_mec_ids(quadkey) # Get MEC IDs from discovery
         except Exception as err:
             print(f"{err}")
-            return "Error getting MEC IDs.", 405
+            return "Error getting MEC IDs.", 502
         if not mec_ids:
-            return "No serving MECs in the selected tile or invalid tile.", 405
+            return "No serving MECs in the selected tile or invalid tile.", 404
 
         mec_ids_string = "" # Create a string with all the MECs for the selected tile, used in the topic naming
 
@@ -92,7 +85,7 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
                 create_stream_from_topic(stream_name, topic_name)
             except Exception as err:
                 print(err)
-                return "Invalid dataType or instance_type.", 405
+                return "Invalid dataType or instance_type.", 400
 
         inc = 0
 
@@ -168,7 +161,7 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
             client.ksql(query)
         except Exception as err:
             print(f"{err}")
-            return "Invalid dataType or instance_type.", 405
+            return "Invalid dataType or instance_type.", 400
     else: # DOWNLOAD DATAFLOW
         topic_name = data_type
         inc = 0
@@ -182,7 +175,7 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
             create_stream_from_topic2(dest_stream, dest_stream) # Create a stream for the event topic created for the user
         except Exception as err:
             print(f"{err}")
-            return "Invalid dataType or instance_type.", 405
+            return "Invalid dataType or instance_type.", 400
 
         if not stream_exists(topic_name): # Query the stream previously created to move the data to the general event topic
             query = 'CREATE STREAM "' + dest_stream + '_2' + '" ' "WITH (kafka_topic='" + topic_name + "') " 'AS SELECT * FROM "' + dest_stream + '" ;'
@@ -192,7 +185,7 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
                 client.ksql(query)
             except Exception as err:
                 print(f"{err}")
-                return "Invalid dataType or instance_type.", 405
+                return "Invalid dataType or instance_type.", 400
 
     if not test_mode:
         for mec_id in mec_ids: # Create a connector for every MEC serving in the selected tile
@@ -219,8 +212,8 @@ def create_topic(instance_type, data_type, data_sub_type=None, data_format=None,
         "locationCountry": country,
         "extraAttributes": extra_parameters
     }
-    query = db.sql.insert(topics).values(topic_json)
-    connection_local.execute(query)
+    with database.dataflow_connection() as conn:
+        conn.execute(db.sql.insert(_topics()).values(topic_json))
 
     #Increase the counter of each dataflow that was used by the topic
     l = get_data_flows(topic_json["dataType"], topic_json["dataSubType"], topic_json["dataFormat"], topic_json["locationCountry"], topic_json["locationQuadkey"], topic_json["sourceId"], topic_json["sourceType"], topic_json["licenseType"], topic_json["licenseGeolimit"], topic_json["extraAttributes"])
@@ -242,8 +235,6 @@ def delete_topic(topic_name):  # noqa: E501
 
     :rtype: None
     """
-    connection_local = engine.connect()
-
     # Validate before interpolating into DROP statements (ksql injection).
     topic_name = sanitize_ksql_identifier(topic_name)
 
@@ -300,17 +291,24 @@ def delete_topic(topic_name):  # noqa: E501
                 client.ksql('drop connector "' + connector_name + '"')
 
     #Find information about the topic to delete
-    query = db.select(topics).where(topics.columns.topicName == topic_name)
-    result = connection_local.execute(query).fetchone()
+    topics_table = _topics()
+    with database.dataflow_connection() as conn:
+        result = conn.execute(
+            db.select(topics_table).where(topics_table.columns.topicName == topic_name)
+        ).fetchone()
+    if result is None:
+        return {"error": "Topic not found"}, 404
     
     #Reduce the counter of each dataflow that was used by the topic
-    l = get_data_flows(result["dataType"], result["dataSubType"], result["dataFormat"], result["locationCountry"], result["locationQuadkey"], result["sourceId"], result["sourceType"], result["licenseType"], result["licenseGeolimit"], result["extraAttributes"])
+    l = get_data_flows(result._mapping["dataType"], result._mapping["dataSubType"], result._mapping["dataFormat"], result._mapping["locationCountry"], result._mapping["locationQuadkey"], result._mapping["sourceId"], result._mapping["sourceType"], result._mapping["licenseType"], result._mapping["licenseGeolimit"], result._mapping["extraAttributes"])
     for dataflowId in l:
         decrease_interested_parties_counter(dataflowId)
 
     #Delete the topic from the DB
-    query = db.sql.delete(topics).where(topics.columns.topicName == topic_name)
-    connection_local.execute(query)
+    with database.dataflow_connection() as conn:
+        conn.execute(
+            db.sql.delete(topics_table).where(topics_table.columns.topicName == topic_name)
+        )
 
     return {
         "status": 200
