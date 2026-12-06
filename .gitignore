@@ -1,5 +1,12 @@
 *.vbox
 
+# Vagrant machine state and SSH keys — never commit
+.vagrant/
+
+# Key material — never commit
+*.pem
+*.key
+
 # Local .terraform directories
 **/.terraform/*
 

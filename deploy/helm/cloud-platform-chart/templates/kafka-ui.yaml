@@ -14,5 +14,6 @@ data:
   KAFKA_CLUSTERS_0_KSQLDBSERVER: http://cloud-platform-cp-ksql-server.{{ .Release.Namespace }}.svc.cluster.local:8088
   AUTH_TYPE: "LOGIN_FORM"
   SPRING_SECURITY_USER_NAME:  {{ .Values.global.kafkaui.username }}
-  SPRING_SECURITY_USER_PASSWORD: {{ .Values.global.kafkaui.password }}
+  # TODO(P3): move credentials out of the ConfigMap into a Secret.
+  SPRING_SECURITY_USER_PASSWORD: {{ required "global.kafkaui.password must be set at install time (never commit it)" .Values.global.kafkaui.password | quote }}
 

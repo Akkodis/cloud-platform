@@ -633,7 +633,7 @@ spec:
           - microprofile-jwt
       - id: d325cde6-22fb-47d9-bac0-3d924d2dca24
         clientId: {{ .Values.global.oauth2.apisix.client }}
-        secret: {{ .Values.global.oauth2.apisix.secret }}
+        secret: {{ required "global.oauth2.apisix.secret must be set at install time (never commit it)" .Values.global.oauth2.apisix.secret }}
         name: ''
         description: ''
         rootUrl: https://{{ .Values.global.cloudplatform.hostname }}

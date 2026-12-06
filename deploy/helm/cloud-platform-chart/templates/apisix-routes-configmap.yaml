@@ -66,7 +66,7 @@ data:
             openid-connect:
                 access_token_in_authorization_header: false
                 client_id: {{ .Values.global.oauth2.apisix.client }}
-                client_secret: {{ .Values.global.oauth2.apisix.secret }}
+                client_secret: {{ required "global.oauth2.apisix.secret must be set at install time (never commit it)" .Values.global.oauth2.apisix.secret }}
                 discovery: >-
                         https://{{  .Values.global.oauth2.issuer }}/realms/{{ .Values.global.oauth2.realm }}/.well-known/openid-configuration
                 introspection_endpoint: >-
@@ -91,7 +91,7 @@ data:
             openid-connect:
                 access_token_in_authorization_header: false
                 client_id: {{ .Values.global.oauth2.apisix.client }}
-                client_secret: {{ .Values.global.oauth2.apisix.secret }}
+                client_secret: {{ required "global.oauth2.apisix.secret must be set at install time (never commit it)" .Values.global.oauth2.apisix.secret }}
                 discovery: >-
                         https://{{  .Values.global.oauth2.issuer }}/realms/{{ .Values.global.oauth2.realm }}/.well-known/openid-configuration
                 introspection_endpoint: >-
@@ -114,7 +114,7 @@ data:
             openid-connect:
                 access_token_in_authorization_header: false
                 client_id: {{ .Values.global.oauth2.apisix.client }}
-                client_secret: {{ .Values.global.oauth2.apisix.secret }}
+                client_secret: {{ required "global.oauth2.apisix.secret must be set at install time (never commit it)" .Values.global.oauth2.apisix.secret }}
                 discovery: >-
                         https://{{  .Values.global.oauth2.issuer }}/realms/{{ .Values.global.oauth2.realm }}/.well-known/openid-configuration
                 introspection_endpoint: >-

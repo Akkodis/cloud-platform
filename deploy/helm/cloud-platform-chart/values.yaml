@@ -1,38 +1,52 @@
+# SECURITY: credentials below are intentionally EMPTY. They are required at
+# install time and must never be committed. Provide them via --set, a private
+# values file, or an external secret manager, e.g.:
+#   helm install cloud-platform . \
+#     --set global.mariadb.password=... --set global.mariadb.rootpassword=... \
+#     --set global.broker.password=... --set global.keycloak.postgresql.password=... \
+#     --set global.ferretdb.password=... --set global.kafkaui.password=... \
+#     --set global.oauth2.apisix.secret=...
 global:
    tls:
       issuer: &globalissuer "ca-issuer"
+      # Optional CA material for the ca-issuer Secret (base64 PEM). Leave empty
+      # and pre-create the 'ca-issuer-secret' Secret out-of-band instead.
+      # NEVER commit real certificate/key material here.
+      ca:
+        crt: ""
+        key: ""
    cloudplatform:
       hostname: &globalhostname "5gmeta-platform.eu"
       scheme: &globalscheme "https"
       deployment: dev
-      username: &globalusername "5gmeta-platform"
-      ***REMOVED***
-      ***REMOVED***
+      username: "5gmeta-platform"
+      password: ""
+      dbrootpassword: ""
       email: "admin@5gmeta-platform.eu"
     
    mariadb:
      mariadbref: mariadb-cluster
      privileges: "ALL PRIVILEGES" 
      username: "5gmeta-platform"
-     ***REMOVED***
-     root***REMOVED***
+     password: ""
+     rootpassword: ""
      databases:
        - "dataflowdb"
        - "discoverydb"
 
    broker:
      username: "5gmeta-platform"
-     ***REMOVED***
+     password: ""
 
    keycloak:
      postgresql:
         replicas: 1
         username: "5gmeta-platform"
-        ***REMOVED***
+        password: ""
 
    ferretdb:
      username: "postgres"
-     password: ***REMOVED***
+     password: ""
      database: "postgres"
      imagetag: 2.5.0
      postgresqlimagetag: 17-0.106.0-ferretdb-2.5.0
@@ -43,14 +57,14 @@ global:
 
    kafkaui:
      username: "admin"
-     ***REMOVED***
+     password: ""
 
    oauth2:
      issuer: &oauthissuer "5gmeta-platform.eu/identity"
      realm: 5gmeta
      apisix:
        client: apisix
-       secret: ***REMOVED***
+       secret: ""
 
 apisix:
     fullnameOverride: "apisix"
@@ -107,7 +121,10 @@ kube-prometheus-stack:
   grafana:
     fullnameOverride: grafana
     adminUser: admin
-    adminPassword: ***REMOVED***
+    # Empty: the Grafana chart generates a random admin password (or reuses the
+    # existing secret). Retrieve it with:
+    #   kubectl get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d
+    adminPassword: ""
     dashboards:
       default:
         msql-dashboard:
